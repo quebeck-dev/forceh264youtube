@@ -416,46 +416,29 @@
     }
   }
 
-  // --- Inject Player Button ---
+  // --- UI Injection (Player Bar + Top Masthead) ---
+  let rightControlsObserver = null;
+
   function injectPlayerButton() {
     const rightControls = document.querySelector('.ytp-right-controls');
     if (!rightControls) return false;
-    if (rightControls.querySelector('.ytp-hw-codec-btn')) {
-      observer.disconnect();
-      return true;
-    }
+    if (rightControls.querySelector('.ytp-hw-codec-btn')) return true;
 
     playerButton = document.createElement('button');
     playerButton.className = 'ytp-button ytp-hw-codec-btn';
     playerButton.title = 'Hardware Codec Settings (Alt+H)';
     playerButton.setAttribute('aria-label', 'Hardware Codec Settings');
-    playerButton.style.cssText = `
-      width: 44px;
-      height: 100%;
-      vertical-align: top;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      opacity: 0.9;
-    `;
+    playerButton.style.cssText = 'vertical-align: top; display: inline-block; width: 48px; height: 100%; cursor: pointer; text-align: center;';
     playerButton.innerHTML = `
-      <svg viewBox="0 0 36 36" style="width: 28px; height: 28px;">
-        <rect x="7" y="7" width="22" height="22" rx="4" fill="none" stroke="#f1f1f1" stroke-width="2"/>
-        <rect x="11" y="11" width="14" height="14" rx="2" fill="#3ea6ff" fill-opacity="0.3"/>
-        <line x1="11" y1="4" x2="11" y2="7" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="18" y1="4" x2="18" y2="7" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="25" y1="4" x2="25" y2="7" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="11" y1="29" x2="11" y2="32" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="18" y1="29" x2="18" y2="32" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="25" y1="29" x2="25" y2="32" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="4" y1="11" x2="7" y2="11" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="4" y1="18" x2="7" y2="18" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="4" y1="25" x2="7" y2="25" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="29" y1="11" x2="32" y2="11" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="29" y1="18" x2="32" y2="18" stroke="#f1f1f1" stroke-width="2"/>
-        <line x1="29" y1="25" x2="32" y2="25" stroke="#f1f1f1" stroke-width="2"/>
-        <text x="18" y="21" font-size="8" font-weight="bold" fill="#3ea6ff" text-anchor="middle" font-family="sans-serif">HW</text>
+      <svg height="100%" version="1.1" viewBox="0 0 36 36" width="100%">
+        <rect x="8" y="8" width="20" height="20" rx="3" fill="#212121" stroke="#3ea6ff" stroke-width="1.8"/>
+        <text x="18" y="21.5" font-size="8.5" font-weight="900" fill="#3ea6ff" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Roboto, sans-serif">HW</text>
+        <line x1="12" y1="5" x2="12" y2="8" stroke="#3ea6ff" stroke-width="1.5"/>
+        <line x1="18" y1="5" x2="18" y2="8" stroke="#3ea6ff" stroke-width="1.5"/>
+        <line x1="24" y1="5" x2="24" y2="8" stroke="#3ea6ff" stroke-width="1.5"/>
+        <line x1="12" y1="28" x2="12" y2="31" stroke="#3ea6ff" stroke-width="1.5"/>
+        <line x1="18" y1="28" x2="18" y2="31" stroke="#3ea6ff" stroke-width="1.5"/>
+        <line x1="24" y1="28" x2="24" y2="31" stroke="#3ea6ff" stroke-width="1.5"/>
       </svg>
     `;
 
@@ -464,7 +447,6 @@
       showModal();
     };
 
-    // Insert before the settings button or at beginning of right controls
     const settingsBtn = rightControls.querySelector('.ytp-settings-button');
     if (settingsBtn) {
       rightControls.insertBefore(playerButton, settingsBtn);
@@ -472,9 +454,71 @@
       rightControls.insertBefore(playerButton, rightControls.firstChild);
     }
 
-    // DISCONNECT observer immediately once button is placed to ensure 0 continuous CPU usage
-    observer.disconnect();
+    // Observe ONLY rightControls container. Fires 0 times during playback.
+    if (!rightControlsObserver) {
+      rightControlsObserver = new MutationObserver(() => {
+        if (!rightControls.querySelector('.ytp-hw-codec-btn')) {
+          injectPlayerButton();
+        }
+      });
+      rightControlsObserver.observe(rightControls, { childList: true });
+    }
+
     return true;
+  }
+
+  function injectMastheadButton() {
+    const target = document.querySelector('#masthead #end #buttons') ||
+                   document.querySelector('#masthead #end') ||
+                   document.querySelector('ytd-masthead #end');
+    if (!target) return false;
+    if (document.getElementById('yt-masthead-hw-btn')) return true;
+
+    const mastheadBtn = document.createElement('button');
+    mastheadBtn.id = 'yt-masthead-hw-btn';
+    mastheadBtn.title = 'Hardware Codec Settings (Alt+H)';
+    mastheadBtn.style.cssText = `
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(62, 166, 255, 0.15);
+      border: 1px solid rgba(62, 166, 255, 0.4);
+      color: #3ea6ff;
+      border-radius: 18px;
+      padding: 0 12px;
+      height: 32px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 10px;
+      vertical-align: middle;
+      font-family: inherit;
+    `;
+    mastheadBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2;">
+        <rect x="4" y="6" width="16" height="12" rx="2"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="18" x2="8" y2="22"/>
+        <line x1="16" y1="18" x2="16" y2="22"/>
+      </svg>
+      <span>HW Codec</span>
+    `;
+
+    mastheadBtn.onmouseenter = () => { mastheadBtn.style.background = 'rgba(62, 166, 255, 0.28)'; };
+    mastheadBtn.onmouseleave = () => { mastheadBtn.style.background = 'rgba(62, 166, 255, 0.15)'; };
+    mastheadBtn.onclick = (e) => {
+      e.stopPropagation();
+      showModal();
+    };
+
+    target.insertBefore(mastheadBtn, target.firstChild);
+    return true;
+  }
+
+  function tryInjectUI() {
+    injectPlayerButton();
+    injectMastheadButton();
   }
 
   // --- Keyboard Shortcut: Alt + H ---
@@ -491,26 +535,22 @@
     }
   });
 
-  // Watch for player controls in DOM only until inserted, then disconnect
-  const observer = new MutationObserver(() => {
-    injectPlayerButton();
-  });
-
-  function startObserver() {
-    if (injectPlayerButton()) return;
-    if (document.body) {
-      observer.observe(document.body, { childList: true, subtree: true });
-    } else {
-      window.addEventListener('DOMContentLoaded', startObserver);
+  // Check periodically during the first few seconds of page load to handle YouTube's deferred Polymer rendering
+  let checkAttempts = 0;
+  const initInterval = setInterval(() => {
+    tryInjectUI();
+    checkAttempts++;
+    // Once both buttons are injected or 6 seconds have elapsed, clear interval permanently
+    if ((document.querySelector('.ytp-hw-codec-btn') && document.getElementById('yt-masthead-hw-btn')) || checkAttempts > 20) {
+      clearInterval(initInterval);
     }
-  }
-
-  startObserver();
+  }, 300);
 
   // Handle SPA navigation events on YouTube
   window.addEventListener('yt-navigate-finish', () => {
-    if (!injectPlayerButton() && document.body) {
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
+    tryInjectUI();
+    setTimeout(tryInjectUI, 500);
+    setTimeout(tryInjectUI, 1200);
   });
+  window.addEventListener('DOMContentLoaded', tryInjectUI);
 })();

@@ -419,7 +419,11 @@
   // --- Inject Player Button ---
   function injectPlayerButton() {
     const rightControls = document.querySelector('.ytp-right-controls');
-    if (!rightControls || rightControls.querySelector('.ytp-hw-codec-btn')) return;
+    if (!rightControls) return false;
+    if (rightControls.querySelector('.ytp-hw-codec-btn')) {
+      observer.disconnect();
+      return true;
+    }
 
     playerButton = document.createElement('button');
     playerButton.className = 'ytp-button ytp-hw-codec-btn';
@@ -467,6 +471,10 @@
     } else {
       rightControls.insertBefore(playerButton, rightControls.firstChild);
     }
+
+    // DISCONNECT observer immediately once button is placed to ensure 0 continuous CPU usage
+    observer.disconnect();
+    return true;
   }
 
   // --- Keyboard Shortcut: Alt + H ---
@@ -483,15 +491,15 @@
     }
   });
 
-  // Watch for player controls in DOM
+  // Watch for player controls in DOM only until inserted, then disconnect
   const observer = new MutationObserver(() => {
     injectPlayerButton();
   });
 
   function startObserver() {
+    if (injectPlayerButton()) return;
     if (document.body) {
       observer.observe(document.body, { childList: true, subtree: true });
-      injectPlayerButton();
     } else {
       window.addEventListener('DOMContentLoaded', startObserver);
     }
@@ -501,6 +509,8 @@
 
   // Handle SPA navigation events on YouTube
   window.addEventListener('yt-navigate-finish', () => {
-    setTimeout(injectPlayerButton, 500);
+    if (!injectPlayerButton() && document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
   });
 })();
